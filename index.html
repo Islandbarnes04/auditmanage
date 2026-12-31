@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuditManage — AI Finance Manager, Tax Write-Offs &amp; Smart Scheduling</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='7' fill='%23059669'/%3E%3Cpath d='M7.5 18.5L11.5 14L15 16.5L20.5 9.5' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='20.5' cy='9.5' r='2' fill='%23A7F3D0'/%3E%3C/svg%3E" />
+  <meta name="description" content="AuditManage turns monthly and yearly bank statements into finance-manager spreadsheet breakdowns, state & federal tax tracking, IRS write-offs, payroll & missing-role checklists, burnout-safe scheduling, gas & mileage logs, and AI Bo diagnostics." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ======================== LANDING PAGE VIEW ======================== -->
+  <div id="landing-view" class="view-active">
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand" id="landing-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22" fill="none">
+              <rect x="2" y="2" width="24" height="24" rx="7" fill="#059669"/>
+              <path d="M7.5 18.5L11.5 14L15 16.5L20.5 9.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="20.5" cy="9.5" r="2" fill="#A7F3D0"/>
+            </svg>
+          </span>
+          <span class="brand-name">AuditManage</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#why">Why AuditManage</a>
+          <a href="#features">Features</a>
+          <a href="#industries">Industries</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="header-actions">
+          <button class="btn btn-ghost" data-action="open-app">Open Live Demo</button>
+          <button class="btn btn-primary" data-action="open-trial" data-plan="growth">Start 2-Week Free Trial</button>
+        </div>
+        <button class="mobile-menu-btn" id="mobile-nav-toggle" aria-label="Toggle menu">☰</button>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow-pill">
+              <span class="pulse-dot"></span>
+              2-week free trial · Built for businesses &amp; individuals
+            </div>
+            <h1>Your AI finance manager that audits every dollar, role &amp; shift.</h1>
+            <p class="hero-lead">
+              Upload your monthly or yearly bank statements and let <strong>AuditManage</strong> build instant spreadsheet breakdowns across groceries, entertainment, travel, shopping, office supplies, fuel, and payroll — track <strong>state &amp; federal taxes owed</strong>, generate <strong>IRS-ready tax write-offs</strong>, and let <strong>AI Bo</strong> catch system cracks, missing hires, burnout, and wasted clock-in hours.
+            </p>
+            <div class="hero-cta-row">
+              <button class="btn btn-primary btn-lg" data-action="open-trial" data-plan="growth">Start 14-Day Free Trial</button>
+              <button class="btn btn-outline btn-lg" data-action="open-app">Explore Interactive Workspace →</button>
+            </div>
+            <div class="hero-trust-row">
+              <span>✓ Cancel anytime</span>
+              <span>✓ CSV / PDF bank statements</span>
+              <span>✓ Instant Excel-ready spreadsheets</span>
+              <span>✓ 1, 5, or 25 user seats</span>
+            </div>
+          </div>
+
+          <div class="hero-preview" aria-label="Live AuditManage sample summary">
+            <div class="preview-topbar">
+              <div class="preview-dots"><span></span><span></span><span></span></div>
+              <span class="preview-title">AuditManage — 2026 Annual Audit</span>
+              <span class="badge badge-success">Score 82</span>
+            </div>
+            <div class="preview-kpis">
+              <div class="preview-kpi">
+                <small>Savings Found</small>
+                <strong class="text-emerald mono">$1,180/mo</strong>
+                <span>$14,160 / year</span>
+              </div>
+              <div class="preview-kpi">
+                <small>Taxes Owed</small>
+                <strong class="text-amber mono">$41,216</strong>
+                <span>Fed + State + SE</span>
+              </div>
+              <div class="preview-kpi">
+                <small>Write-Offs Claimed</small>
+                <strong class="text-emerald mono">$486,717</strong>
+                <span>CPA packet ready</span>
+              </div>
+            </div>
+            <div class="preview-bars">
+              <div class="pbar-row"><span>Payroll &amp; Wages</span><div class="pbar"><i style="width:76%;background:#2563EB"></i></div><b class="mono">$18,450</b></div>
+              <div class="pbar-row"><span>Inventory &amp; COGS</span><div class="pbar"><i style="width:52%;background:#0D9488"></i></div><b class="mono">$11,880</b></div>
+              <div class="pbar-row"><span>Grocery &amp; Dining</span><div class="pbar"><i style="width:28%;background:#16A34A"></i></div><b class="mono">$3,120</b></div>
+              <div class="pbar-row"><span>Gas, Fuel &amp; Travel</span><div class="pbar"><i style="width:23%;background:#D97706"></i></div><b class="mono">$2,490</b></div>
+              <div class="pbar-row"><span>Office &amp; Software</span><div class="pbar"><i style="width:19%;background:#4F46E5"></i></div><b class="mono">$1,685</b></div>
+            </div>
+            <div class="preview-aibo">
+              <div class="aibo-avatar">AI</div>
+              <div>
+                <strong>AI Bo caught 3 cracks this month</strong>
+                <p>1 duplicate Staples charge ($248.60), 2 idle SaaS tools ($213/mo), and 18 overstaffed Tue/Wed shift hours draining ~$1,420/mo.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Value Banner / Why -->
+      <section id="why" class="section section-muted">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-tag">Why AuditManage Exists</span>
+            <h2>Stop losing thousands to blind spots a finance manager catches in minutes.</h2>
+            <p>Most people and small business owners only look at their bank balance. AuditManage turns raw bank statements into a complete financial, tax, staffing, and efficiency operating system.</p>
+          </div>
+          <div class="why-grid">
+            <div class="why-card">
+              <div class="why-icon bg-rose">💸</div>
+              <h3>Hidden Spending Leaks</h3>
+              <p>Forgotten subscriptions, duplicate merchant charges, rising grocery/shopping habits, and unmonitored office supply orders quietly drain 10–18% of annual cash.</p>
+            </div>
+            <div class="why-card">
+              <div class="why-icon bg-amber">⏰</div>
+              <h3>Payroll &amp; Overstaffing Waste</h3>
+              <p>Too many employees clocked in on slow afternoons eats straight into your profit — while overworked leads face burnout, overtime spikes, and costly turnover.</p>
+            </div>
+            <div class="why-card">
+              <div class="why-icon bg-indigo">🧩</div>
+              <h3>Missing Crucial Roles</h3>
+              <p>Without the right positions filled for your field of business, owners get stuck putting out fires, invoicing falls behind, and growth stalls.</p>
+            </div>
+            <div class="why-card">
+              <div class="why-icon bg-emerald">📊</div>
+              <h3>Tax &amp; Mileage Misses</h3>
+              <p>Every untracked fuel fill-up, business mile, or deductible expense costs real money at tax time. AuditManage tracks state &amp; federal taxes owed and builds IRS-style write-offs automatically.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-tag">How It Works</span>
+            <h2>From messy bank statements to a crystal-clear action plan in 3 steps.</h2>
+          </div>
+          <div class="steps-grid">
+            <div class="step-card">
+              <span class="step-num">01</span>
+              <h3>Upload statements &amp; pick your field</h3>
+              <p>Drop in monthly or yearly CSV/bank statement exports and select either <strong>Individual / Personal</strong> or your exact business industry.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">02</span>
+              <h3>Get automated spreadsheets &amp; audits</h3>
+              <p>AuditManage categorizes entertainment, grocery, travel, shopping, office supplies, fuel, software, payroll, and taxes into exportable spreadsheets and charts.</p>
+            </div>
+            <div class="step-card">
+              <span class="step-num">03</span>
+              <h3>Fix cracks with AI Bo &amp; Smart Schedules</h3>
+              <p>Check off missing crucial roles, rebalance shifts to end burnout and cut excess labor hours, track gas/mileage deductions, and act on cost-cutting alerts.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features Bento -->
+      <section id="features" class="section section-muted">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-tag">Everything Inside AuditManage</span>
+            <h2>Everything a finance manager, ops lead, and controller would do — in one place.</h2>
+            <p>Built for real decisions, including the essential financial controls most owners didn't know they were missing.</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature-card span-2">
+              <span class="feature-badge">Core Audit Engine</span>
+              <h3>Monthly &amp; Yearly Spreadsheet Breakdowns</h3>
+              <p>Auto-sorts every transaction into Entertainment, Grocery, Travel, Shopping, Office Supplies, Gas &amp; Fuel, Utilities, Software, Inventory, Marketing, Payroll, Rent, Insurance, and Taxes. Filter, edit inline, view Month-by-Category pivot sheets, and export clean CSV/Excel files in one click.</p>
+              <div class="mini-tags">
+                <span>Duplicate Charge Detector</span><span>Anomaly Alerts</span><span>Inline Category Edit</span><span>1-Click CSV Export</span><span>Printable PDF Audit</span>
+              </div>
+            </article>
+            <article class="feature-card">
+              <span class="feature-badge">Business Growth+</span>
+              <h3>Payroll &amp; Crucial Positions Checklist</h3>
+              <p>Calculate exact payroll spend and % of revenue against your industry benchmark. Check off filled roles and get AI suggestions on the missing hires holding your business back.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-badge">Burnout + Budget</span>
+              <h3>Smart Employee Schedule Optimizer</h3>
+              <p>Detects 6-day streaks, overtime spikes, and short-rest "clopenings" — plus flags slow hours where too many employees are clocked in eating away your budget.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-badge">Tax Ready</span>
+              <h3>Gas &amp; Mileage Tracker</h3>
+              <p>Log trips, vehicles, MPG, fuel spend, and business vs. personal miles. Automatically estimates your IRS standard mileage write-off and cost per mile.</p>
+            </article>
+            <article class="feature-card feature-dark span-2">
+              <span class="feature-badge badge-glow">Meet AI Bo</span>
+              <h3>Your 24/7 AI business &amp; finance diagnostic assistant</h3>
+              <p>Ask AI Bo where the cracks are in your systems, why payroll crept up, which subscriptions overlap, who is close to burning out, or how to save $2,000+ this month. Every answer pulls live from your statements, checklist, mileage, and schedule.</p>
+              <button class="btn btn-primary btn-sm" data-action="open-app" data-tab="aibo">Chat with AI Bo in Demo →</button>
+            </article>
+            <article class="feature-card">
+              <span class="feature-badge">New · CPA Ready</span>
+              <h3>Taxes Owed &amp; Finance-Manager Write-Offs</h3>
+              <p>Track Federal, State, Self-Employment/Payroll, and Sales taxes owed vs. already paid. Apply 100% / 50% meal rules, add Home Office &amp; Section 179 write-offs, and export a CPA tax packet.</p>
+              <button class="btn btn-outline btn-sm" data-action="open-app" data-tab="taxes">Open Tax Center →</button>
+            </article>
+            <article class="feature-card">
+              <span class="feature-badge">Included Extra</span>
+              <h3>Cash Flow &amp; Runway Forecaster</h3>
+              <p>Interactive 6-month cash projection comparing your current spending path against applying AuditManage's cost-cutting savings.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Industries -->
+      <section id="industries" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-tag">Tailored By Field</span>
+            <h2>Choose your business category or run in Personal Finance mode.</h2>
+            <p>Each field loads custom payroll benchmarks, demand curves, crucial role checklists, and system-crack diagnostics.</p>
+          </div>
+          <div class="industry-chips" id="landing-industry-grid"></div>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section id="pricing" class="section section-muted">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-tag">Simple, Transparent Pricing</span>
+            <h2>Start with a 2-week free trial on every plan.</h2>
+            <p>No surprise add-ons. Pick the plan and team access level that fits your stage — upgrade, downgrade, or cancel anytime.</p>
+          </div>
+          <div class="pricing-grid" id="landing-pricing-grid"></div>
+
+          <div class="access-table-card">
+            <h3>Business User Access &amp; Permission Levels</h3>
+            <p class="muted">Control exactly who sees bank statements, payroll numbers, schedules, and exports.</p>
+            <div class="table-scroll">
+              <table class="data-table compare-table">
+                <thead>
+                  <tr>
+                    <th>Access &amp; Feature</th>
+                    <th>Starter ($20/mo)</th>
+                    <th class="col-highlight">Business Growth ($50/mo)</th>
+                    <th>Enterprise ($130/mo)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Free Trial</strong></td><td>14-Day Free Trial</td><td class="col-highlight">14-Day Free Trial</td><td>14-Day Free Trial</td></tr>
+                  <tr><td><strong>Users Included</strong></td><td><strong>1 User</strong></td><td class="col-highlight"><strong>Up to 5 Users</strong></td><td><strong>Up to 25 Users</strong></td></tr>
+                  <tr><td><strong>Role Permissions</strong></td><td>Owner only</td><td class="col-highlight">Owner, Finance, Ops, Bookkeeper, Staff</td><td>Custom roles + External CPA links</td></tr>
+                  <tr><td><strong>Bank Statement Audits &amp; Spreadsheets</strong></td><td>✓ Monthly &amp; Yearly</td><td class="col-highlight">✓ Multi-account</td><td>✓ Multi-entity &amp; Dept.</td></tr>
+                  <tr><td><strong>Gas &amp; Mileage + Tax Exports</strong></td><td>✓</td><td class="col-highlight">✓</td><td>✓ Fleet &amp; Team logs</td></tr>
+                  <tr><td><strong>Payroll &amp; Missing Roles Checklist</strong></td><td>Basic overview</td><td class="col-highlight">✓ Full industry checklists</td><td>✓ Multi-location rollups</td></tr>
+                  <tr><td><strong>Smart Burnout &amp; Shift Optimizer</strong></td><td>—</td><td class="col-highlight">✓ Included</td><td>✓ Advanced peak AI</td></tr>
+                  <tr><td><strong>AI Bo System Diagnostics</strong></td><td>Standard Q&amp;A</td><td class="col-highlight">✓ Full business cracks</td><td>✓ Priority deep audits</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="section">
+        <div class="container faq-container">
+          <div class="section-head">
+            <span class="section-tag">FAQ</span>
+            <h2>Common questions about AuditManage</h2>
+          </div>
+          <div id="landing-faq-list" class="faq-list"></div>
+        </div>
+      </section>
+
+      <!-- Bottom CTA -->
+      <section class="cta-banner">
+        <div class="container cta-banner-inner">
+          <div>
+            <h2>Ready to see where your money &amp; hours are leaking?</h2>
+            <p>Launch your 14-day free trial or jump straight into the live interactive workspace with sample data or your own CSV statement.</p>
+          </div>
+          <div class="cta-banner-actions">
+            <button class="btn btn-primary btn-lg" data-action="open-trial" data-plan="growth">Start 2-Week Free Trial</button>
+            <button class="btn btn-light btn-lg" data-action="open-app">Try Live Demo</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <div class="brand">
+            <span class="brand-mark"><svg viewBox="0 0 28 28" width="20" height="20" fill="none"><rect x="2" y="2" width="24" height="24" rx="7" fill="#059669"/><path d="M7.5 18.5L11.5 14L15 16.5L20.5 9.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="brand-name">AuditManage</span>
+          </div>
+          <p class="footer-note">AI-powered financial audits, state &amp; federal tax tracking, tax write-off builder, spreadsheet breakdowns, payroll &amp; missing-role checklists, burnout-safe scheduling, and mileage tracking.</p>
+        </div>
+        <div class="footer-links">
+          <a href="#features">Features</a>
+          <a href="#industries">Industries</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+          <button class="link-btn" data-action="open-app">Live Workspace</button>
+        </div>
+        <div class="footer-copy">© 2026 AuditManage. Demo runs locally in your browser — financial figures and tax calculations shown are estimates, not formal tax or legal advice.</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================== WORKSPACE APP VIEW ======================== -->
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-top">
+        <a href="#landing" class="brand" id="app-brand-home" title="Back to Landing Page">
+          <span class="brand-mark">
+            <svg viewBox="0 0 28 28" width="20" height="20" fill="none"><rect x="2" y="2" width="24" height="24" rx="7" fill="#059669"/><path d="M7.5 18.5L11.5 14L15 16.5L20.5 9.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="brand-name">AuditManage</span>
+        </a>
+        <button class="sidebar-close" id="sidebar-close" aria-label="Close sidebar">✕</button>
+      </div>
+
+      <div class="sidebar-trial-card">
+        <div class="trial-pill">14-Day Free Trial</div>
+        <strong id="sidebar-plan-name">Business Growth · $50/mo</strong>
+        <span id="sidebar-seat-info">3 of 5 user seats used</span>
+        <button class="btn btn-xs btn-outline-light" data-tab-jump="team">Manage Plan &amp; Users</button>
+      </div>
+
+      <nav class="side-nav" id="side-nav" aria-label="Workspace navigation">
+        <button class="side-link active" data-tab="overview"><span>📊</span> Overview</button>
+        <button class="side-link" data-tab="statements"><span>📥</span> Statements &amp; Audit</button>
+        <button class="side-link" data-tab="spreadsheet"><span>📑</span> Spreadsheet Breakdown</button>
+        <button class="side-link" data-tab="payroll"><span>👥</span> Payroll &amp; Missing Roles</button>
+        <button class="side-link" data-tab="scheduler"><span>🗓️</span> Smart Scheduler</button>
+        <button class="side-link" data-tab="mileage"><span>⛽</span> Gas &amp; Mileage</button>
+        <button class="side-link" data-tab="taxes"><span>🏛️</span> Taxes &amp; Write-Offs <i class="nav-dot"></i></button>
+        <button class="side-link" data-tab="efficiency"><span>🎯</span> Cost Cuts &amp; Forecast</button>
+        <button class="side-link" data-tab="aibo"><span>🤖</span> AI Bo Assistant</button>
+        <button class="side-link" data-tab="team"><span>🔐</span> Team &amp; Plan Access</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button class="side-link" id="btn-back-landing"><span>←</span> Back to Website</button>
+        <button class="side-link" id="btn-print-report"><span>🖨️</span> Print / Save PDF Report</button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="sidebar-open" aria-label="Open menu">☰</button>
+          <div>
+            <h1 id="app-page-title">Executive Overview</h1>
+            <p id="app-page-subtitle" class="topbar-sub">Real-time financial health, spending leaks, and operational diagnostics</p>
+          </div>
+        </div>
+        <div class="topbar-controls">
+          <label class="control-group">
+            <span>Business Field</span>
+            <select id="global-industry-select" aria-label="Select business field or personal mode"></select>
+          </label>
+          <label class="control-group">
+            <span>Period</span>
+            <select id="global-period-select" aria-label="Select month or year period"></select>
+          </label>
+          <button class="btn btn-primary btn-sm" id="topbar-aibo-btn">🤖 Ask AI Bo</button>
+        </div>
+      </header>
+
+      <main class="app-content" id="app-content"></main>
+    </div>
+
+    <!-- Floating AI Bo Quick Drawer -->
+    <button class="aibo-fab" id="aibo-fab" aria-label="Open AI Bo assistant">
+      <span>🤖</span><strong>AI Bo</strong>
+    </button>
+    <div class="aibo-drawer" id="aibo-drawer" hidden>
+      <div class="aibo-drawer-head">
+        <div>
+          <strong>AI Bo</strong>
+          <small>Live System &amp; Finance Assistant</small>
+        </div>
+        <button class="icon-btn" id="aibo-drawer-close" aria-label="Close AI Bo">✕</button>
+      </div>
+      <div class="aibo-drawer-body" id="aibo-drawer-messages"></div>
+      <div class="aibo-quick-chips" id="aibo-drawer-chips"></div>
+      <form class="aibo-input-row" id="aibo-drawer-form">
+        <input type="text" id="aibo-drawer-input" placeholder="Ask about leaks, payroll, burnout, gas…" autocomplete="off" />
+        <button type="submit" class="btn btn-primary btn-sm">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================== MODALS ======================== -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal-card" id="modal-card" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="engine.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
