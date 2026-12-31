@@ -34,8 +34,8 @@
           <a href="#faq">FAQ</a>
         </nav>
         <div class="header-actions">
-          <button class="btn btn-ghost" data-action="open-app">Open Live Demo</button>
-          <button class="btn btn-primary" data-action="open-trial" data-plan="growth">Start 2-Week Free Trial</button>
+          <button class="btn btn-ghost" data-action="open-login">Sign In</button>
+          <button class="btn btn-primary" data-action="open-signup" data-plan="growth">Create Account (2-Wk Trial)</button>
         </div>
         <button class="mobile-menu-btn" id="mobile-nav-toggle" aria-label="Toggle menu">☰</button>
       </div>
@@ -55,8 +55,8 @@
               Upload your monthly or yearly bank statements and let <strong>AuditManage</strong> build instant spreadsheet breakdowns across groceries, entertainment, travel, shopping, office supplies, fuel, and payroll — track <strong>state &amp; federal taxes owed</strong>, generate <strong>IRS-ready tax write-offs</strong>, and let <strong>AI Bo</strong> catch system cracks, missing hires, burnout, and wasted clock-in hours.
             </p>
             <div class="hero-cta-row">
-              <button class="btn btn-primary btn-lg" data-action="open-trial" data-plan="growth">Start 14-Day Free Trial</button>
-              <button class="btn btn-outline btn-lg" data-action="open-app">Explore Interactive Workspace →</button>
+              <button class="btn btn-primary btn-lg" data-action="open-signup" data-plan="growth">Create Account &amp; Start 14-Day Trial</button>
+              <button class="btn btn-outline btn-lg" data-action="open-login">Sign In to Workspace →</button>
             </div>
             <div class="hero-trust-row">
               <span>✓ Cancel anytime</span>
@@ -331,11 +331,19 @@
         <button class="sidebar-close" id="sidebar-close" aria-label="Close sidebar">✕</button>
       </div>
 
+      <div class="sidebar-user" id="sidebar-user-box">
+        <div>
+          <strong id="sidebar-username">@guest</strong>
+          <small id="sidebar-user-role">Owner</small>
+        </div>
+        <button class="btn btn-xs btn-outline-light" id="btn-signout">Sign Out</button>
+      </div>
+
       <div class="sidebar-trial-card">
-        <div class="trial-pill">14-Day Free Trial</div>
+        <div class="trial-pill" id="sidebar-trial-pill">14-Day Free Trial</div>
         <strong id="sidebar-plan-name">Business Growth · $50/mo</strong>
         <span id="sidebar-seat-info">3 of 5 user seats used</span>
-        <button class="btn btn-xs btn-outline-light" data-tab-jump="team">Manage Plan &amp; Users</button>
+        <button class="btn btn-xs btn-outline-light" data-tab-jump="billing">Billing &amp; Payment Portal</button>
       </div>
 
       <nav class="side-nav" id="side-nav" aria-label="Workspace navigation">
@@ -348,7 +356,9 @@
         <button class="side-link" data-tab="taxes"><span>🏛️</span> Taxes &amp; Write-Offs <i class="nav-dot"></i></button>
         <button class="side-link" data-tab="efficiency"><span>🎯</span> Cost Cuts &amp; Forecast</button>
         <button class="side-link" data-tab="aibo"><span>🤖</span> AI Bo Assistant</button>
+        <button class="side-link" data-tab="billing"><span>💳</span> Billing &amp; Payments</button>
         <button class="side-link" data-tab="team"><span>🔐</span> Team &amp; Plan Access</button>
+        <button class="side-link" data-tab="admin" id="nav-admin-link"><span>👑</span> Owner Admin (Users)</button>
       </nav>
 
       <div class="sidebar-bottom">
@@ -400,6 +410,33 @@
         <input type="text" id="aibo-drawer-input" placeholder="Ask about leaks, payroll, burnout, gas…" autocomplete="off" />
         <button type="submit" class="btn btn-primary btn-sm">Send</button>
       </form>
+    </div>
+  </div>
+
+  <!-- ======================== AUTH GATE VIEW ======================== -->
+  <div id="auth-view" class="auth-screen" hidden>
+    <div class="auth-side">
+      <a href="#landing" class="brand" id="auth-brand-home">
+        <span class="brand-mark">
+          <svg viewBox="0 0 28 28" width="22" height="22" fill="none"><rect x="2" y="2" width="24" height="24" rx="7" fill="#059669"/><path d="M7.5 18.5L11.5 14L15 16.5L20.5 9.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20.5" cy="9.5" r="2" fill="#A7F3D0"/></svg>
+        </span>
+        <span class="brand-name">AuditManage</span>
+      </a>
+      <div>
+        <h1>Every dollar, tax write-off, role &amp; shift — protected by your account.</h1>
+        <p>Create your free account with a username and password to start your <strong>14-day free trial</strong> on Starter ($20/mo), Business Growth ($50/mo), or Enterprise ($130/mo).</p>
+        <ul class="auth-bullets">
+          <li>Encrypted password hashing (SHA-256)</li>
+          <li>Instant 14-day free trial with Stripe checkout when ready</li>
+          <li>Monthly &amp; yearly bank statement audits + CSV spreadsheets</li>
+          <li>Federal, State &amp; SE/Payroll taxes owed + IRS write-off builder</li>
+          <li>Burnout-safe scheduling, gas &amp; mileage, and AI Bo assistant</li>
+        </ul>
+      </div>
+      <div style="font-size:0.78rem;color:#94A3B8">Static demo mode stores accounts locally in your browser. Connect Supabase/Firebase + Stripe webhooks to sync users globally across all devices.</div>
+    </div>
+    <div class="auth-main">
+      <div class="auth-card" id="auth-card"></div>
     </div>
   </div>
 
