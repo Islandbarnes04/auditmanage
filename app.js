@@ -26,7 +26,9 @@
     taxes: ['Taxes & Write-Offs Center', 'Track Federal, State, SE/Payroll & Sales taxes owed, apply IRS write-off rules, and export CPA packets'],
     efficiency: ['Cost Cuts & Forecast', 'Savings opportunities, subscription auditor, break-even calculator & 6-month cash forecast'],
     aibo: ['AI Bo Assistant', 'Ask live questions about your bank statements, system cracks, payroll, shifts, fuel, and taxes'],
-    team: ['Team & Plan Access', 'Manage your 2-week free trial, $20 / $50 / $130 plan tier, user seats, and role permissions']
+    billing: ['Billing & Payment Portal', 'Manage your 14-day free trial, choose your plan ($20 / $50 / $130), and pay securely via Stripe'],
+    team: ['Team & Plan Access', 'Manage your 2-week free trial, $20 / $50 / $130 plan tier, user seats, and role permissions'],
+    admin: ['Owner Admin — Users & Revenue', 'View registered users, trials, MRR, configure Stripe Payment Links, and export customer records']
   };
 
   const QUICK_PROMPTS = [
@@ -46,6 +48,38 @@
     return map;
   }
 
+  function simpleFallbackHash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'fh_' + (h >>> 0).toString(16);
+  }
+
+  async function hashPassword(password, salt = 'auditmanage_v1') {
+    const input = `${salt}:${password}`;
+    try {
+      if (window.crypto?.subtle) {
+        const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (_) {}
+    return simpleFallbackHash(input);
+  }
+
+  function daysLeftForAccount(acc) {
+    if (!acc || acc.status === 'Paid') return 999;
+    if (acc.status === 'Expired' || acc.status === 'Canceled') return 0;
+    const end = new Date(acc.trialEndsAt).getTime();
+    const diff = Math.ceil((end - Date.now()) / 86400000);
+    return Math.max(0, diff);
+  }
+
+  function isoDaysFromNow(days) {
+    return new Date(Date.now() + days * 86400000).toISOString();
+  }
+
   function defaultState() {
     const industryId = 'restaurant';
     return {
@@ -56,6 +90,73 @@
       planId: 'growth',
       trialDaysLeft: 14,
       trialEmail: '',
+      currentUserId: null,
+      authMode: 'signup',
+      authPresetPlan: 'growth',
+      adminSearch: '',
+      stripeLinks: { starter: '', growth: '', enterprise: '' },
+      accounts: [
+        {
+          id: 'acct_owner',
+          username: 'owner',
+          email: 'owner@auditmanage.com',
+          pwHash: 'OWNER_DEMO_NO_PLAIN',
+          isOwnerDemo: true,
+          role: 'owner',
+          planId: 'enterprise',
+          industryId: 'restaurant',
+          status: 'Paid',
+          createdAt: '2026-12-01',
+          lastLogin: '2026-12-31',
+          trialEndsAt: isoDaysFromNow(365),
+          source: 'Owner Account'
+        },
+        {
+          id: 'acct_demo1',
+          username: 'bistro_maya',
+          email: 'maya@downtownbistro.com',
+          pwHash: 'DEMO_LOCKED',
+          role: 'customer',
+          planId: 'growth',
+          industryId: 'restaurant',
+          status: 'Trial',
+          createdAt: '2026-12-20',
+          lastLogin: '2026-12-30',
+          trialEndsAt: isoDaysFromNow(2),
+          source: 'Demo Sample'
+        },
+        {
+          id: 'acct_demo2',
+          username: 'apex_builders',
+          email: 'billing@apexbuilders.co',
+          pwHash: 'DEMO_LOCKED',
+          role: 'customer',
+          planId: 'enterprise',
+          industryId: 'construction',
+          status: 'Paid',
+          createdAt: '2026-11-12',
+          lastLogin: '2026-12-31',
+          trialEndsAt: isoDaysFromNow(30),
+          source: 'Demo Sample'
+        },
+        {
+          id: 'acct_demo3',
+          username: 'jordan_solo',
+          email: 'jordan@gmail.com',
+          pwHash: 'DEMO_LOCKED',
+          role: 'customer',
+          planId: 'starter',
+          industryId: 'personal',
+          status: 'Trial',
+          createdAt: '2026-12-26',
+          lastLogin: '2026-12-29',
+          trialEndsAt: isoDaysFromNow(9),
+          source: 'Demo Sample'
+        }
+      ],
+      invoices: [
+        { id: 'INV-1001', date: '2026-12-12', plan: 'Business Growth ($50/mo)', amount: 50, status: 'Paid', method: 'Stripe Checkout' }
+      ],
       transactions: Data.generateSampleTransactions(industryId),
       checkedPositions: buildInitialPositions(industryId),
       employees: JSON.parse(JSON.stringify(Data.INDUSTRIES[industryId].employees)),
@@ -104,11 +205,28 @@
         const parsed = JSON.parse(raw);
         if (parsed && parsed.transactions && Data.INDUSTRIES[parsed.industryId]) {
           const def = defaultState();
-          return { ...def, ...parsed, taxSettings: { ...def.taxSettings, ...(parsed.taxSettings || {}) } };
+          return {
+            ...def,
+            ...parsed,
+            taxSettings: { ...def.taxSettings, ...(parsed.taxSettings || {}) },
+            stripeLinks: { ...def.stripeLinks, ...(parsed.stripeLinks || {}) },
+            accounts: Array.isArray(parsed.accounts) && parsed.accounts.length ? parsed.accounts : def.accounts,
+            invoices: Array.isArray(parsed.invoices) ? parsed.invoices : def.invoices
+          };
         }
       }
     } catch (_) {}
     return defaultState();
+  }
+
+  function getCurrentUser() {
+    if (!state.currentUserId) return null;
+    return (state.accounts || []).find(a => a.id === state.currentUserId) || null;
+  }
+
+  function isTrialExpired(acc) {
+    if (!acc || acc.role === 'owner' || acc.status === 'Paid') return false;
+    return acc.status === 'Expired' || acc.status === 'Canceled' || daysLeftForAccount(acc) <= 0;
   }
 
   let state = loadState();
@@ -224,21 +342,171 @@
   }
 
   function showView(viewName, tabName) {
-    state.view = viewName;
-    if (tabName) state.tab = tabName;
     const landing = document.getElementById('landing-view');
     const app = document.getElementById('app-view');
-    if (viewName === 'app') {
+    const auth = document.getElementById('auth-view');
+
+    if (viewName === 'app' && !getCurrentUser()) {
+      state.view = 'auth';
+      if (tabName) state.tab = tabName;
       landing.hidden = true;
-      app.hidden = false;
-      window.scrollTo(0, 0);
-      renderApp();
-    } else {
       app.hidden = true;
-      landing.hidden = false;
+      auth.hidden = false;
       window.scrollTo(0, 0);
+      renderAuth();
+      saveState();
+      return;
     }
+
+    state.view = viewName;
+    if (tabName) state.tab = tabName;
+    landing.hidden = viewName !== 'landing';
+    app.hidden = viewName !== 'app';
+    auth.hidden = viewName !== 'auth';
+    window.scrollTo(0, 0);
+    if (viewName === 'app') renderApp();
+    else if (viewName === 'auth') renderAuth();
     saveState();
+  }
+
+  // ======================== AUTH GATE (SIGN UP / LOG IN) ========================
+  function renderAuth(errorMsg = '') {
+    const card = document.getElementById('auth-card');
+    if (!card) return;
+    const isSignup = state.authMode !== 'login';
+
+    card.innerHTML = `
+      <div class="tab-pills" style="margin-bottom:18px;width:100%">
+        <button class="tab-pill ${isSignup ? 'active' : ''}" style="flex:1" id="auth-tab-signup">Create Account</button>
+        <button class="tab-pill ${!isSignup ? 'active' : ''}" style="flex:1" id="auth-tab-login">Sign In</button>
+      </div>
+      <h2 style="margin-bottom:4px">${isSignup ? 'Start your 2-week free trial' : 'Welcome back to AuditManage'}</h2>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:16px">${isSignup ? 'Create a username & password to access your AuditManage workspace.' : 'Sign in with your username or email and password.'}</p>
+      ${errorMsg ? `<div class="auth-error">${esc(errorMsg)}</div>` : ''}
+      ${isSignup ? `
+        <form id="auth-signup-form">
+          <div class="field" style="margin-bottom:10px"><label>Username</label><input type="text" name="username" placeholder="e.g. alex_business" minlength="3" required /></div>
+          <div class="field" style="margin-bottom:10px"><label>Email Address</label><input type="email" name="email" placeholder="you@company.com" required /></div>
+          <div class="form-grid" style="margin-bottom:10px">
+            <div class="field"><label>Password (min 6 chars)</label><input type="password" name="password" minlength="6" required /></div>
+            <div class="field"><label>Confirm Password</label><input type="password" name="confirm" minlength="6" required /></div>
+          </div>
+          <div class="field" style="margin-bottom:10px"><label>Select Plan (14-Day Free Trial)</label>
+            <select name="planId">
+              ${Data.PLANS.map(p => `<option value="${p.id}" ${p.id === state.authPresetPlan ? 'selected' : ''}>${esc(p.name)} — $${p.priceMonthly}/mo (${esc(p.userLabel)})</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:16px"><label>Business Field or Personal</label>
+            <select name="industryId">
+              ${Object.values(Data.INDUSTRIES).map(i => `<option value="${i.id}" ${i.id === state.industryId ? 'selected' : ''}>${i.icon} ${esc(i.name)}</option>`).join('')}
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%">Create Account &amp; Start Free Trial →</button>
+        </form>
+      ` : `
+        <form id="auth-login-form">
+          <div class="field" style="margin-bottom:10px"><label>Username or Email</label><input type="text" name="identifier" placeholder="username or you@company.com" required /></div>
+          <div class="field" style="margin-bottom:16px"><label>Password</label><input type="password" name="password" placeholder="Enter your password" required /></div>
+          <button type="submit" class="btn btn-primary btn-lg" style="width:100%">Sign In to Workspace →</button>
+        </form>
+      `}
+      <div class="auth-hint">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span><strong>Site Owner?</strong> Open your Admin &amp; Stripe setup panel:</span>
+          <button type="button" class="btn btn-outline btn-xs" id="btn-owner-demo-login">Log In as Owner (@owner)</button>
+        </div>
+        <div style="margin-top:8px;font-size:0.74rem;color:var(--muted)">
+          <button type="button" class="link-btn" style="text-decoration:underline" id="btn-auth-back">← Back to Website</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('auth-tab-signup')?.addEventListener('click', () => { state.authMode = 'signup'; renderAuth(); });
+    document.getElementById('auth-tab-login')?.addEventListener('click', () => { state.authMode = 'login'; renderAuth(); });
+    document.getElementById('btn-auth-back')?.addEventListener('click', () => showView('landing'));
+
+    document.getElementById('btn-owner-demo-login')?.addEventListener('click', () => {
+      const owner = state.accounts.find(a => a.role === 'owner');
+      if (owner) {
+        owner.lastLogin = new Date().toISOString().slice(0, 10);
+        state.currentUserId = owner.id;
+        state.planId = owner.planId;
+        saveState();
+        toast('Signed in as Owner (@owner)');
+        showView('app', 'admin');
+      }
+    });
+
+    document.getElementById('auth-signup-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const username = String(fd.get('username')).trim().toLowerCase();
+      const email = String(fd.get('email')).trim().toLowerCase();
+      const password = String(fd.get('password'));
+      const confirm = String(fd.get('confirm'));
+      const planId = String(fd.get('planId'));
+      const industryId = String(fd.get('industryId'));
+
+      if (username.length < 3 || !/^[a-z0-9_.-]+$/.test(username)) return renderAuth('Username must be at least 3 chars (letters, numbers, _ . -).');
+      if (password !== confirm) return renderAuth('Passwords do not match.');
+      if (state.accounts.some(a => a.username.toLowerCase() === username || a.email.toLowerCase() === email)) {
+        return renderAuth('That username or email is already registered. Try signing in instead.');
+      }
+      const pwHash = await hashPassword(password);
+      const now = new Date().toISOString().slice(0, 10);
+      const newAcc = {
+        id: 'acct_' + Date.now(),
+        username,
+        email,
+        pwHash,
+        role: 'customer',
+        planId,
+        industryId,
+        status: 'Trial',
+        createdAt: now,
+        lastLogin: now,
+        trialEndsAt: isoDaysFromNow(14),
+        source: 'Self-Signup'
+      };
+      state.accounts.unshift(newAcc);
+      state.currentUserId = newAcc.id;
+      state.planId = planId;
+      state.trialEmail = email;
+      state.trialDaysLeft = 14;
+      const targetPlan = Data.PLANS.find(x => x.id === planId);
+      if (targetPlan && state.team.length > targetPlan.maxUsers) state.team = state.team.slice(0, targetPlan.maxUsers);
+      saveState();
+      switchIndustry(industryId, true);
+      showView('app', 'overview');
+      toast(`Account @${username} created! Your 14-day free trial has started.`);
+    });
+
+    document.getElementById('auth-login-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const ident = String(fd.get('identifier')).trim().toLowerCase();
+      const pw = String(fd.get('password'));
+      const acc = state.accounts.find(a => a.username.toLowerCase() === ident || a.email.toLowerCase() === ident);
+      if (!acc) return renderAuth('No account found with that username or email.');
+      if (acc.isOwnerDemo) {
+        acc.lastLogin = new Date().toISOString().slice(0, 10);
+        state.currentUserId = acc.id;
+        state.planId = acc.planId;
+        saveState();
+        toast(`Welcome back, @${acc.username}!`);
+        return showView('app', 'admin');
+      }
+      const pwHash = await hashPassword(pw);
+      if (acc.pwHash !== pwHash) return renderAuth('Incorrect password. Please try again.');
+      acc.lastLogin = new Date().toISOString().slice(0, 10);
+      state.currentUserId = acc.id;
+      state.planId = acc.planId;
+      state.trialDaysLeft = daysLeftForAccount(acc);
+      state.trialEmail = acc.email;
+      saveState();
+      toast(`Welcome back, @${acc.username}!`);
+      showView('app', isTrialExpired(acc) ? 'billing' : 'overview');
+    });
   }
 
   // ======================== WORKSPACE SHELL ========================
@@ -260,6 +528,22 @@
       `;
     }
 
+    const curUser = getCurrentUser();
+    const daysLeft = curUser ? daysLeftForAccount(curUser) : state.trialDaysLeft;
+    state.trialDaysLeft = daysLeft;
+
+    const unameEl = document.getElementById('sidebar-username');
+    if (unameEl) unameEl.textContent = curUser ? `@${curUser.username}` : '@guest';
+    const uroleEl = document.getElementById('sidebar-user-role');
+    if (uroleEl) uroleEl.textContent = curUser?.role === 'owner' ? 'Site Owner (Admin)' : (curUser?.status === 'Paid' ? 'Paid Subscriber' : `${daysLeft}d Trial`);
+    const pillEl = document.getElementById('sidebar-trial-pill');
+    if (pillEl) {
+      pillEl.textContent = curUser?.status === 'Paid' ? 'Active Paid Plan' : isTrialExpired(curUser) ? 'Trial Expired' : `${daysLeft}-Day Free Trial`;
+      pillEl.style.background = curUser?.status === 'Paid' ? '#059669' : isTrialExpired(curUser) ? '#DC2626' : '#059669';
+    }
+    const adminLink = document.getElementById('nav-admin-link');
+    if (adminLink) adminLink.hidden = !(curUser?.role === 'owner');
+
     document.getElementById('sidebar-plan-name').textContent = `${plan.name} · $${plan.priceMonthly}/mo`;
     document.getElementById('sidebar-seat-info').textContent = `${state.team.length} of ${plan.maxUsers} user seat${plan.maxUsers > 1 ? 's' : ''} used`;
 
@@ -277,6 +561,10 @@
 
   function renderApp() {
     const ctx = getComputed();
+    const curUser = getCurrentUser();
+    if (isTrialExpired(curUser) && state.tab !== 'billing' && state.tab !== 'admin') {
+      state.tab = 'billing';
+    }
     syncShellControls(ctx.industry, ctx.plan);
     const root = document.getElementById('app-content');
     if (!root) return;
@@ -291,7 +579,9 @@
       case 'taxes': renderTaxes(root, ctx); break;
       case 'efficiency': renderEfficiency(root, ctx); break;
       case 'aibo': renderAIBoPage(root, ctx); break;
+      case 'billing': renderBilling(root, ctx); break;
       case 'team': renderTeam(root, ctx); break;
+      case 'admin': renderAdmin(root, ctx); break;
       default: renderOverview(root, ctx);
     }
     renderAIBoDrawerMessages();
@@ -1676,7 +1966,148 @@
     }
   }
 
-  // ======================== TAB 9: TEAM & PLAN ACCESS ========================
+  // ======================== TAB 10: BILLING & PAYMENT PORTAL ========================
+  function renderBilling(root, { plan }) {
+    const user = getCurrentUser();
+    const expired = isTrialExpired(user);
+    const daysLeft = user ? daysLeftForAccount(user) : 14;
+    const isPaid = user?.status === 'Paid';
+    const linkSet = !!(state.stripeLinks.starter || state.stripeLinks.growth || state.stripeLinks.enterprise);
+
+    root.innerHTML = `
+      ${expired ? `
+        <div class="paywall-banner">
+          <div>
+            <h3>Your 14-day free trial has ended</h3>
+            <p>Choose a plan below and complete payment via Stripe to immediately unlock your AuditManage workspace and keep all your saved audits.</p>
+          </div>
+          <span class="stripe-badge">Secured by Stripe</span>
+        </div>
+      ` : ''}
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Subscription Status</span><span class="stripe-badge">Stripe</span></div>
+          <div class="kpi-value ${isPaid ? 'text-emerald' : expired ? 'text-rose' : 'text-amber'}" style="font-size:1.3rem">${isPaid ? 'Active Paid' : expired ? 'Trial Expired' : 'Free Trial'}</div>
+          <div class="kpi-foot">${isPaid ? 'Renews monthly' : expired ? 'Payment required to unlock' : `${daysLeft} day(s) left before billing`}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Current Plan</span></div>
+          <div class="kpi-value" style="font-size:1.3rem">${esc(plan.name)}</div>
+          <div class="kpi-foot">${money(plan.priceMonthly)}/mo · ${esc(plan.userLabel)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Account</span></div>
+          <div class="kpi-value" style="font-size:1.15rem">@${esc(user?.username || 'guest')}</div>
+          <div class="kpi-foot">${esc(user?.email || 'No email')}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Trial Test Controls</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+            <button class="btn btn-outline btn-xs" id="btn-sim-expire">${expired ? 'Restore 14d Trial' : 'Test Expired Paywall'}</button>
+            ${user?.role === 'owner' ? `<button class="btn btn-primary btn-xs" data-tab-jump="admin">Configure Stripe</button>` : ''}
+          </div>
+          <div class="kpi-foot" style="margin-top:6px">Preview how users pay after trial</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head">
+          <div><h3>Choose Your Plan &amp; Pay Securely</h3><p>Never enter card numbers into an unverified form — payments process through PCI-compliant <strong>Stripe Payment Links</strong>.</p></div>
+          <span class="badge ${linkSet ? 'badge-success' : 'badge-warning'}">${linkSet ? 'Live Stripe Links Configured' : 'Stripe Links Not Set Yet (Demo Mode)'}</span>
+        </div>
+        <div class="mini-plan-grid">
+          ${Data.PLANS.map(p => {
+            const url = (state.stripeLinks[p.id] || '').trim();
+            const active = p.id === state.planId;
+            return `
+              <div class="mini-plan ${active ? 'selected' : ''}" style="cursor:default">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <strong>${esc(p.name)}</strong>
+                  <span class="mono" style="font-weight:800;font-size:1.15rem">$${p.priceMonthly}/mo</span>
+                </div>
+                <div style="font-size:0.8rem;color:var(--emerald-dark);font-weight:600">${esc(p.userLabel)} · 14-day free trial</div>
+                <div class="muted" style="font-size:0.76rem;margin-bottom:10px">${esc(p.access)}</div>
+                ${url
+                  ? `<a href="${esc(url)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="width:100%">Pay $${p.priceMonthly}/mo via Stripe ↗</a>`
+                  : `<button class="btn btn-primary btn-sm" style="width:100%" data-demo-pay="${p.id}">Activate $${p.priceMonthly}/mo (Demo Checkout)</button>`
+                }
+                <button class="btn btn-outline btn-xs" style="width:100%;margin-top:4px" data-switch-plan="${p.id}">${active ? 'Selected Plan' : 'Select Plan'}</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${!linkSet ? `<div class="alert-item info"><div><strong>Owner tip — start receiving real money in 2 minutes:</strong><span>Go to <strong>Owner Admin (Users) → Stripe Payment Links</strong> and paste your 3 live Stripe Payment Link URLs from <code>dashboard.stripe.com/payment-links</code>. Every "Pay via Stripe" button above will send money straight to your bank account.</span></div></div>` : ''}
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Invoices &amp; Payment History</h3><p>Download or review past subscription receipts</p></div>
+          ${isPaid ? `<button class="btn btn-danger btn-xs" id="btn-cancel-sub">Cancel Subscription</button>` : ''}
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Invoice</th><th>Date</th><th>Plan</th><th>Method</th><th class="text-right">Amount</th><th>Status</th></tr></thead>
+            <tbody>
+              ${state.invoices.map(inv => `
+                <tr>
+                  <td class="mono"><strong>${esc(inv.id)}</strong></td>
+                  <td class="mono">${esc(inv.date)}</td>
+                  <td>${esc(inv.plan)}</td>
+                  <td>${esc(inv.method)}</td>
+                  <td class="text-right mono">${money(inv.amount, 2)}</td>
+                  <td><span class="badge badge-success">${esc(inv.status)}</span></td>
+                </tr>
+              `).join('')}
+              ${!state.invoices.length ? '<tr><td colspan="6" class="muted" style="text-align:center;padding:18px">No invoices yet.</td></tr>' : ''}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btn-sim-expire')?.addEventListener('click', () => {
+      if (!user) return;
+      if (expired) {
+        user.status = 'Trial';
+        user.trialEndsAt = isoDaysFromNow(14);
+        toast('Restored 14-day free trial');
+      } else {
+        user.status = 'Expired';
+        user.trialEndsAt = isoDaysFromNow(-1);
+        toast('Simulated trial expired — paywall locked');
+      }
+      saveState(); renderApp();
+    });
+    document.getElementById('btn-cancel-sub')?.addEventListener('click', () => {
+      if (!user) return;
+      user.status = 'Canceled';
+      saveState(); toast('Subscription canceled'); renderApp();
+    });
+    root.querySelectorAll('[data-switch-plan]').forEach(b => b.addEventListener('click', () => {
+      state.planId = b.dataset.switchPlan;
+      if (user) user.planId = state.planId;
+      saveState(); toast('Plan updated'); renderApp();
+    }));
+    root.querySelectorAll('[data-demo-pay]').forEach(b => b.addEventListener('click', () => {
+      const p = Data.PLANS.find(x => x.id === b.dataset.demoPay);
+      if (!p || !user) return;
+      user.planId = p.id;
+      user.status = 'Paid';
+      state.planId = p.id;
+      state.invoices.unshift({
+        id: 'INV-' + Math.floor(1000 + Math.random() * 9000),
+        date: new Date().toISOString().slice(0, 10),
+        plan: `${p.name} ($${p.priceMonthly}/mo)`,
+        amount: p.priceMonthly,
+        status: 'Paid',
+        method: 'Demo Checkout (Connect Stripe for live cards)'
+      });
+      saveState(); toast(`Demo payment recorded! ${p.name} is now Active.`); renderApp();
+    }));
+  }
+
+  // ======================== TAB 11: TEAM & PLAN ACCESS ========================
   function renderTeam(root, { plan }) {
     const seatPct = Math.min(100, Math.round((state.team.length / plan.maxUsers) * 100));
     const canAdd = state.team.length < plan.maxUsers;
@@ -1788,6 +2219,153 @@
         saveState(); renderApp();
       });
     });
+  }
+
+  // ======================== TAB 12: OWNER ADMIN (USERS & STRIPE) ========================
+  function renderAdmin(root) {
+    const accounts = state.accounts || [];
+    const totalUsers = accounts.length;
+    const paidAccs = accounts.filter(a => a.status === 'Paid' && a.role !== 'owner');
+    const trialAccs = accounts.filter(a => a.status === 'Trial' && daysLeftForAccount(a) > 0);
+    const expiringSoon = trialAccs.filter(a => daysLeftForAccount(a) <= 3);
+    const mrr = paidAccs.reduce((s, a) => s + (Data.PLANS.find(p => p.id === a.planId)?.priceMonthly || 0), 0);
+
+    const q = (state.adminSearch || '').toLowerCase();
+    const filtered = accounts.filter(a => !q || (a.username + ' ' + a.email + ' ' + a.status + ' ' + a.planId).toLowerCase().includes(q));
+
+    root.innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Total Accounts</span></div>
+          <div class="kpi-value">${totalUsers}</div>
+          <div class="kpi-foot">${accounts.filter(a => a.source === 'Self-Signup').length} self-signed up on this browser</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Active Free Trials</span></div>
+          <div class="kpi-value text-amber">${trialAccs.length}</div>
+          <div class="kpi-foot">${expiringSoon.length} expiring within 3 days</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Paid Subscribers</span></div>
+          <div class="kpi-value text-emerald">${paidAccs.length}</div>
+          <div class="kpi-foot">Excluding owner seat</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>Estimated MRR</span></div>
+          <div class="kpi-value text-emerald">${money(mrr)}<small style="font-size:0.78rem;color:var(--muted)">/mo</small></div>
+          <div class="kpi-foot">${money(mrr * 12)}/yr run rate</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head">
+          <div><h3>💳 Receive Real Payments — Stripe Payment Links</h3><p>Create 3 recurring links in <strong>Stripe Dashboard → Payment Links</strong> ($20, $50, $130/mo) and paste them here so customers pay straight into your bank account.</p></div>
+          <span class="stripe-badge">Stripe Checkout</span>
+        </div>
+        <form id="stripe-links-form">
+          <div class="grid-3" style="margin-bottom:12px">
+            <div class="field"><label>Starter ($20/mo) Link</label><input type="url" name="starter" placeholder="https://buy.stripe.com/..." value="${esc(state.stripeLinks.starter)}" /></div>
+            <div class="field"><label>Business Growth ($50/mo) Link</label><input type="url" name="growth" placeholder="https://buy.stripe.com/..." value="${esc(state.stripeLinks.growth)}" /></div>
+            <div class="field"><label>Enterprise ($130/mo) Link</label><input type="url" name="enterprise" placeholder="https://buy.stripe.com/..." value="${esc(state.stripeLinks.enterprise)}" /></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Save Stripe Payment Links</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="toolbar-row">
+          <div><h3 style="margin:0">Registered Users Directory</h3><p class="muted" style="font-size:0.78rem;margin:2px 0 0">Manage trials, mark paid after Stripe confirmation, or export your user list</p></div>
+          <div class="spacer"></div>
+          <input type="search" id="admin-search" placeholder="Search username or email…" value="${esc(state.adminSearch)}" />
+          <button class="btn btn-outline btn-sm" id="btn-export-users">⬇ Export Users CSV</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>User</th><th>Plan</th><th>Status</th><th>Trial Left</th><th>Signed Up</th><th>Source</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${filtered.map(a => {
+                const pl = Data.PLANS.find(p => p.id === a.planId) || Data.PLANS[0];
+                const dLeft = daysLeftForAccount(a);
+                const badge = a.status === 'Paid' ? 'badge-success' : a.status === 'Trial' && dLeft > 0 ? (dLeft <= 3 ? 'badge-warning' : 'badge-info') : 'badge-danger';
+                return `
+                  <tr>
+                    <td><strong>@${esc(a.username)}</strong><div class="muted" style="font-size:0.74rem">${esc(a.email)}</div></td>
+                    <td>${esc(pl.name)} <span class="mono muted">$${pl.priceMonthly}</span></td>
+                    <td><span class="badge ${badge}">${esc(a.status === 'Trial' && dLeft === 0 ? 'Expired' : a.status)}</span></td>
+                    <td class="mono">${a.status === 'Paid' ? 'Paid' : `${dLeft}d`}</td>
+                    <td class="mono muted" style="font-size:0.78rem">${esc(a.createdAt || '—')}</td>
+                    <td><span class="badge badge-neutral">${esc(a.source || 'User')}</span></td>
+                    <td>
+                      ${a.role === 'owner' ? '<span class="muted" style="font-size:0.74rem">Owner</span>' : `
+                        <div style="display:flex;gap:4px;flex-wrap:wrap">
+                          <button class="btn btn-outline btn-xs" data-acc-paid="${a.id}">${a.status === 'Paid' ? 'Set Trial' : 'Mark Paid'}</button>
+                          <button class="btn btn-outline btn-xs" data-acc-ext="${a.id}">+7d</button>
+                          <button class="btn btn-danger btn-xs" data-acc-exp="${a.id}">Expire</button>
+                          <button class="icon-btn" style="color:var(--rose)" data-acc-del="${a.id}" title="Delete user">✕</button>
+                        </div>
+                      `}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="architecture-note">
+        <h4>Important: How to see ALL customers across every phone &amp; computer</h4>
+        <p style="margin:0">Right now AuditManage is hosted as a <strong>static site on GitHub Pages</strong>, which has no central database — so accounts created here are stored privately in each visitor's own browser (<code>localStorage</code>), and Stripe Payment Links work immediately to collect real money into your Stripe dashboard.</p>
+        <ul>
+          <li><strong>Step 1 (Collect Money Today):</strong> Create free Stripe account → add 3 Payment Links ($20, $50, $130/mo w/ 14-day free trial) → paste them above. You can see every paying customer immediately inside <strong>dashboard.stripe.com/customers</strong>.</li>
+          <li><strong>Step 2 (Central User Database &amp; Real Login):</strong> Connect a free <strong>Supabase</strong> (Auth + Postgres) or <strong>Firebase</strong> backend so every visitor's username/password account is synced to one real admin table you can view from anywhere.</li>
+          <li><strong>Step 3 (Auto-Unlock on Payment):</strong> Connect a Stripe webhook (Supabase Edge Function or Vercel API route) to automatically flip a customer's status from <code>Trial</code> → <code>Paid</code> when Stripe charges their card.</li>
+        </ul>
+      </div>
+    `;
+
+    document.getElementById('stripe-links-form')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.stripeLinks = {
+        starter: String(fd.get('starter') || '').trim(),
+        growth: String(fd.get('growth') || '').trim(),
+        enterprise: String(fd.get('enterprise') || '').trim()
+      };
+      saveState(); toast('Stripe Payment Links saved!'); renderApp();
+    });
+    document.getElementById('admin-search')?.addEventListener('input', e => { state.adminSearch = e.target.value; renderApp(); });
+    document.getElementById('btn-export-users')?.addEventListener('click', () => {
+      const csv = Engine.toCSV(
+        ['Username', 'Email', 'Plan', 'Monthly Price', 'Status', 'Trial Days Left', 'Signed Up', 'Last Login', 'Source'],
+        state.accounts.map(a => {
+          const pl = Data.PLANS.find(p => p.id === a.planId) || Data.PLANS[0];
+          return [a.username, a.email, pl.name, pl.priceMonthly, a.status, a.status === 'Paid' ? 'Paid' : daysLeftForAccount(a), a.createdAt, a.lastLogin, a.source];
+        })
+      );
+      downloadFile('auditmanage-users.csv', csv);
+    });
+    root.querySelectorAll('[data-acc-paid]').forEach(b => b.addEventListener('click', () => {
+      const a = state.accounts.find(x => x.id === b.dataset.accPaid);
+      if (a) { a.status = a.status === 'Paid' ? 'Trial' : 'Paid'; if (a.status === 'Trial') a.trialEndsAt = isoDaysFromNow(14); saveState(); renderApp(); }
+    }));
+    root.querySelectorAll('[data-acc-ext]').forEach(b => b.addEventListener('click', () => {
+      const a = state.accounts.find(x => x.id === b.dataset.accExt);
+      if (a) {
+        const base = Math.max(Date.now(), new Date(a.trialEndsAt).getTime());
+        a.trialEndsAt = new Date(base + 7 * 86400000).toISOString();
+        a.status = 'Trial';
+        saveState(); toast(`Extended @${a.username}'s trial by 7 days`); renderApp();
+      }
+    }));
+    root.querySelectorAll('[data-acc-exp]').forEach(b => b.addEventListener('click', () => {
+      const a = state.accounts.find(x => x.id === b.dataset.accExp);
+      if (a) { a.status = 'Expired'; a.trialEndsAt = isoDaysFromNow(-1); saveState(); toast(`Expired @${a.username}'s trial`); renderApp(); }
+    }));
+    root.querySelectorAll('[data-acc-del]').forEach(b => b.addEventListener('click', () => {
+      state.accounts = state.accounts.filter(x => x.id !== b.dataset.accDel);
+      saveState(); toast('User deleted'); renderApp();
+    }));
   }
 
   // ======================== MODALS ========================
@@ -1935,8 +2513,17 @@
     const actionEl = e.target.closest('[data-action]');
     if (actionEl) {
       const act = actionEl.dataset.action;
-      if (act === 'open-app') showView('app', actionEl.dataset.tab || state.tab);
-      else if (act === 'open-trial') openTrialModal(actionEl.dataset.plan || 'growth');
+      if (act === 'open-app') {
+        if (actionEl.dataset.tab) state.tab = actionEl.dataset.tab;
+        showView('app', state.tab);
+      } else if (act === 'open-login') {
+        state.authMode = 'login';
+        showView('auth');
+      } else if (act === 'open-signup' || act === 'open-trial') {
+        state.authMode = 'signup';
+        state.authPresetPlan = actionEl.dataset.plan || 'growth';
+        showView('auth');
+      }
     }
 
     const launchInd = e.target.closest('[data-launch-industry]');
@@ -1971,6 +2558,13 @@
 
   document.getElementById('btn-back-landing')?.addEventListener('click', () => showView('landing'));
   document.getElementById('app-brand-home')?.addEventListener('click', (e) => { e.preventDefault(); showView('landing'); });
+  document.getElementById('auth-brand-home')?.addEventListener('click', (e) => { e.preventDefault(); showView('landing'); });
+  document.getElementById('btn-signout')?.addEventListener('click', () => {
+    state.currentUserId = null;
+    saveState();
+    toast('Signed out');
+    showView('landing');
+  });
   document.getElementById('btn-print-report')?.addEventListener('click', () => { window.print(); });
   document.getElementById('global-industry-select')?.addEventListener('change', (e) => switchIndustry(e.target.value, true));
   document.getElementById('global-period-select')?.addEventListener('change', (e) => { state.period = e.target.value; saveState(); renderApp(); });
