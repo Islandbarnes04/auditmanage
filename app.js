@@ -452,6 +452,48 @@
       if (state.accounts.some(a => a.username.toLowerCase() === username || a.email.toLowerCase() === email)) {
         return renderAuth('That username or email is already registered. Try signing in instead.');
       }
+            // Send customer to Stripe Checkout
+      const selectedPlan = Data.PLANS.find(p => p.id === planId);
+
+      let stripePlan;
+
+      if (Number(selectedPlan?.priceMonthly) === 20) {
+        stripePlan = 'starter';
+      } else if (Number(selectedPlan?.priceMonthly) === 50) {
+        stripePlan = 'growth';
+      } else if (Number(selectedPlan?.priceMonthly) === 130) {
+        stripePlan = 'enterprise';
+      } else {
+        return renderAuth('Unable to identify your selected subscription plan.');
+      }
+
+      try {
+        const response = await fetch(
+          'https://auditmanage-stripe.islandbarnes-press.workers.dev',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              plan: stripePlan,
+              email: email
+            })
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.url) {
+          return renderAuth(result.error || 'Unable to connect to Stripe. Please try again.');
+        }
+
+        window.location.href = result.url;
+        return;
+
+      } catch (error) {
+        return renderAuth('Could not connect to Stripe. Please try again.');
+      }
       const pwHash = await hashPassword(password);
       const now = new Date().toISOString().slice(0, 10);
       const newAcc = {
